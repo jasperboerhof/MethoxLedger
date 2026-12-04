@@ -1,0 +1,278 @@
+Methox Ledger voor WoW Forever
+==============================
+
+Wat het doet
+------------
+Het laat zien welke recepten je kunt maken van spullen uit de Auction House en met
+winst aan een vendor kunt verkopen. Per recept zie je wat een uur craften oplevert, en
+tot welke prijs je de materialen mag kopen voordat de winst weg is.
+Onderin telt het wat je echt hebt uitgegeven en verdiend.
+
+Het koopt, craft en verkoopt niets zelf. Het geeft alleen advies.
+
+Wat je nodig hebt
+-----------------
+De addon Auctionator. Daar haalt Methox Ledger zijn prijzen vandaan. Zonder Auctionator
+blijft de lijst leeg.
+
+Installeren
+-----------
+1. Zet de map MethoxLedger in:
+   World of Warcraft\_forever_\Interface\AddOns\
+2. Start het spel opnieuw (of log uit naar het characterscherm en weer in).
+3. Kijk in de addonlijst of "Methox Ledger" en "Auctionator" aan staan.
+
+De eerste keer
+--------------
+1. Ga naar de Auction House en doe een volledige scan met Auctionator.
+2. Open elk van je professionvensters een keer. Daar leest de addon je recepten uit.
+   Doe dat ook op je andere characters; ze komen vanzelf in de lijst.
+3. Typ /ledger of klik op het muntje bij de minimap. Dat knopje kun je verslepen.
+
+Het venster
+-----------
+Links staan de recepten die lonen.
+  Goud  = loont, met ruimte.
+  Grijs = loont op papier, maar het materiaal zit minder dan 20% onder zijn plafond.
+          Een duurdere stapel en de winst is weg.
+De grijze staan onder een eigen kopje (THIN).
+Recepten waarvan alleen de andere factie het plan kan krijgen (bijvoorbeeld Barbaric Iron
+Helm, uit een Horde-quest) laat de lijst weg.
+Onder NOT LEARNED YET staan recepten die je nog niet kent, ook met wat een uur craften
+zou opleveren, zodat je ze naast de andere kunt leggen. Dat bedrag komt van de laatste
+scan, niet van de live prijzen van de AH.
+
+Met de namen bovenin kies je welk character je ziet (ALL of een naam). Achter elk
+recept staat maar een getal: wat een uur craften oplevert. Daar is de lijst ook op
+gesorteerd, het beste bovenaan.
+
+Het venster vergroot of verklein je door het blokje rechtsonder te slepen. Verplaatsen
+doe je aan de balk bovenin.
+
+Rechts staat het gekozen recept. Met - en + naast MAKE kies je hoeveel je er maakt (1,
+10, 20 of 50); erachter staat hoe lang het craften duurt. Daaronder staat wat je moet
+kopen en drie bedragen: wat het kost (COST), wat de vendor geeft (VENDOR PAYS) en wat je
+overhoudt (PROFIT). Houd je muis op een materiaal voor de rest: de laagste prijs van de
+scan, hoeveel je er al hebt en wat je er de laatste keer voor betaalde.
+"AH, up to ..." is het plafond: koop alleen op of onder die prijs.
+De addon rekent ermee dat je tussenproducten zelf maakt als dat goedkoper is (bolts van
+stof, bars van erts) en je het recept daarvoor kent op hetzelfde character. Die staan in
+de lijst als "you make these first". De tijd daarvoor zit in het bedrag per uur.
+
+Achter een materiaal staat met "(have 40)" wat je er al van in je tassen hebt, op het
+character waar je op speelt. De regels en SHOP ON AH gaan wel altijd uit van het volle
+aantal bij MAKE: je craft in rondes, en wat in je tassen ligt is meestal al voor de
+ronde van nu. (In LEVEL gaat wat je al hebt er wel af, want daar volg je een route.)
+COST en PROFIT tellen alle materialen mee, tegen de prijs van vandaag.
+
+Houd je muis op het plaatje rechtsboven en je ziet de tooltip van wat het recept maakt.
+
+Shift-klik op een recept, op dat plaatje of op een materiaal zet het in het zoekvak van de Auction
+House (of in je chatregel als die open staat), net als bij een item in je tas. In de
+Shopping-tab van Auctionator zoekt hij het meteen op.
+
+Met de Auction House open vraagt de addon op wat er op dat moment echt te koop staat.
+Bij elk materiaal staat dan wat het gekozen aantal bij elkaar kost (de goedkoopste eerst).
+Liggen er te weinig op of onder het plafond, dan staat dat er rood bij. "Cost" en
+"Profit" rekenen daarmee, en onderaan staat voor hoeveel crafts het nog loont. De addon kijkt alleen; hij koopt niets.
+Ook de lijst links rekent dan met die echte prijzen, voor het aantal dat je gekozen hebt
+(met - en + over 1, 10, 20 en 50, of zelf getypt: klik op het getal, typ je aantal en
+druk op Enter; Escape zet terug wat er stond). Een recept dat voor dat aantal niet meer loont zakt naar onderen,
+onder "NOT FOR x20 AT THE PRICES LISTED", met erachter voor hoeveel crafts het nog wel
+loont. De addon onthoudt die prijzen een half uur, ook als je van de AH wegloopt.
+Uitzetten kan met /ledger live off.
+
+SHOP ON AH (met de Auction House open) zoekt de materialen op in de Shopping-tab van
+Auctionator, met het aantal al ingevuld. Verander je daarna het aantal in de Ledger (met
+- en +, door het zelf te typen, of met MAX), dan zoekt hij vanzelf opnieuw met het
+nieuwe aantal.
+
+MAX (met de Auction House open) zet het aantal op het meeste dat je met je goud kunt
+maken, tegen de prijzen die er nu staan. Hij rekent elk materiaal voor hetzelfde aantal
+crafts, dus je koopt nooit te veel van het een en te weinig van het ander. Hij stopt
+eerder als een craft erbij niets meer zou opleveren of als de AH niet meer heeft, en hij
+laat 20 silver in je buidel (/ledger keep 50 maakt daar 50 silver van, /ledger keep 0
+niets). Onderaan staat wat het kost en waarom hij daar stopte.
+
+Na elke aankoop op de Auction House zet de addon een bonnetje in je chat: hoeveel je
+kocht, wat het kostte, de prijs per stuk en of je onder het plafond bleef (rood als je
+erboven zat). /ledger bought laat je laatste aankopen zien. De addon onthoudt ook wat je
+voor je voorraad hebt betaald: het blok IN BAGS zegt dan wat erin ging, wat de vendor
+geeft en wat je overhoudt, en de tooltip van een materiaal toont je gemiddelde inkoopprijs.
+
+Onderin staat de ronde: wat je echt hebt overgehouden sinds je begon met tellen. Klik op
+DETAILS voor wat je bij de AH en bij vendors hebt uitgegeven, wat vendors je hebben
+betaald en wat er nog in je tassen zit om te verkopen. Daar staat ook NEW ROUND: klik
+twee keer om opnieuw te tellen.
+Let op: alles wat je bij een vendor of de AH koopt of verkoopt telt mee, dus ook je
+grijze rommel. "Repair all" telt niet mee.
+
+In het professionvenster van het spel staat bij elk recept dat loont een bedrag, en
+onder het recept een regel met de winst en het plafond.
+
+Heb je de materialen voor een recept al in je tassen, dan staat daar een tweede blok
+(IN BAGS): hoeveel crafts je ermee kunt doen, hoe lang dat duurt en wat de vendor ervoor
+geeft als alles gecraft is. Dit werkt
+ook voor recepten die niet lonen als je de materialen moet kopen. In het Ledger-venster
+staat hetzelfde onderaan; hoeveel je van een materiaal al hebt staat in zijn tooltip.
+
+Verkopen op de Auction House (AH)
+---------------------------------
+Bovenin het venster staan de woorden VENDOR, AH, DE, LEVEL en WATCH. VENDOR is de lijst
+hierboven. AH is dezelfde lijst met een andere koper: wat een recept zou opleveren als
+je het resultaat op de Auction House verkoopt, tegen de laagste prijs die er nu voor
+staat, min de 5% die de AH inhoudt. Achter elk recept staat hier de winst per craft
+("+2s 34c /craft"), niet per uur, en daar is de lijst ook op gesorteerd. Het is hetzelfde
+getal dat Auctionator als "Profit" in je professionvenster toont.
+Alles werkt verder hetzelfde: de plafonds, MAKE, MAX en SHOP ON AH.
+Let op: een vendor betaalt meteen, de AH niet. De laagste prijs is een aanbod van iemand
+anders, geen verkoop. Het bedrag klopt alleen als jouw spullen voor die prijs weggaan.
+Onder het recept staat daarom wat de goedkoopste kost, hoeveel er te koop staan (met de
+AH open) en, als je dit item zelf eerder hebt aangeboden, hoeveel daarvan verkocht is.
+Een item dat niet op de AH staat heeft geen prijs en komt niet in deze lijst.
+Transmutes (Alchemy) staan alleen in deze lijst. Achter een transmute staat wat er een
+oplevert en hoe vaak het kan: "+7s 81c /1 h" is een keer per uur. Je kiest er geen
+aantal bij, want er zit een cooldown op. Onder het recept staat wat je ervoor nodig hebt
+(een Philosopher's Stone). Staat er "/craft" in plaats van de tijd, open dan je
+Alchemy-venster een keer: daar leest de addon de cooldown uit.
+
+Disenchanten (DE)
+-----------------
+DE is dezelfde lijst met nog een andere koper: je maakt het item, disenchant het en
+verkoopt de dust, essences en shards op de AH. Het bedrag is wat Auctionator schat dat
+een disenchant gemiddeld oplevert tegen de laagste prijzen van die materialen, min de 5%
+van de AH. Auctionator rekent met de kansen van Classic; of Forever die ook heeft is niet
+bekend. Achter elk recept staat de winst per craft.
+Er moet een character met Enchanting zijn. Een item dat Binds when picked up is kan
+alleen disenchant worden door wie het maakt, dus dat staat er alleen als dat character
+zelf Enchanting heeft. Een ander item kan je naar je enchanter mailen; onder het recept
+staat naar wie. Of je Enchanting-skill hoog genoeg is voor dat item wordt niet
+gecontroleerd. Alles werkt verder als bij AH: de plafonds, MAKE, MAX en SHOP ON AH.
+
+Een beroep levelen (LEVEL)
+--------------------------
+LEVEL
+laat de goedkoopste route zien om een beroep van dit character te levelen, van je skill
+tot het plafond van je rang. Ernaast kies je het beroep.
+
+Links staat de route in stappen: welk recept, van welke skill tot welke, en hoe vaak je
+het ongeveer maakt. De bovenste, gouden stap is wat je nu maakt. Een blauwe regel zegt
+wanneer je naar de trainer moet en wat dat kost, of wanneer je de volgende rang moet
+leren. Krijg je een punt, dan schuift de route vanzelf mee.
+  x20  = elke craft geeft een punt, dus precies 20.
+  ~20  = het recept is onderweg geel, dus niet elke craft geeft een punt. Het getal is
+         aan de veilige kant geteld: meestal heb je er een paar minder nodig.
+Een groen recept geeft zelden een punt. De route gebruikt het alleen als er niets anders
+is, en zegt dat er dan in het rood bij.
+
+Rechts staat wat je voor de gekozen stap moet kopen. Wat je al in je tassen hebt gaat
+eraf ("have 14"). Met THIS STEP en TO 150 kies je tussen de boodschappen voor deze stap
+of voor de hele route. Eronder staan drie bedragen: wat je nog moet kopen (COST), wat een
+vendor geeft voor wat je maakt (VENDOR PAYS) en het verschil (NET COST).
+SHOP ON AH (met de Auction House open) zoekt wat je nog moet kopen op in de Shopping-tab
+van Auctionator, met de aantallen. OPEN opent het recept in je professionvenster.
+
+In het professionvenster van het spel staat een blok LEVEL met wat je nu maakt en wat
+daarna komt, en een knopje SHOP voor de materialen van die stap. In de lijst links
+staat "level" achter het recept van dit moment.
+
+Goed om te weten bij LEVEL:
+- De route gebruikt recepten die je kent en recepten die een trainer leert. Recepten uit
+  een plan dat je moet kopen of vinden doen niet mee.
+- Staat er "AT ABOUT 90" bij een trainer, dan is die skill een schatting. Kijk bij de
+  trainer. Staat er "AT 80", dan is het bij de trainer gelezen.
+- Hoe vaak een geel of groen recept een punt geeft is een verwachting, geen zekerheid.
+  Kom je toch tekort, dan rekent de route vanaf je nieuwe skill gewoon opnieuw.
+- De addon koopt, maakt en leert niets zelf.
+- Waar moet je heen? Bij een recept dat je nog niet hebt staat wie het verkoopt (of dat het
+  dropt of uit een quest komt), en SHOW ON MAP zet een pin op je kaart met de pijl aan de
+  rand van je scherm, en opent de kaart op die zone (niet in een gevecht). In LEVEL zet MAP
+  een pin op de trainer van de stap, en een klik op een
+  blauwe regel ("AT 150: TRAIN EXPERT", "TRAINER, ...") doet hetzelfde voor die trainer. Wie
+  welke rank leert komt uit een lijst van Warcraft Tavern; het spel zelf zegt het pas als je
+  bij de trainer staat.
+- Wil je een recept niet maken (een bag die je niet kwijt kunt)? Klik op de stap en dan
+  op AVOID: de route wordt zonder dat recept opnieuw berekend. Het recept staat daarna
+  onderaan de lijst onder AVOIDED; klik het daar aan om het weer mee te laten doen.
+- Vraagt een recept een rod of ander gereedschap dat je bij je moet dragen (Runed
+  Truesilver Rod, Blacksmith Hammer, Arclight Spanner) en zit dat niet in je bags, dan laat
+  de route het recept weg. Een grijze regel onderaan zegt welk gereedschap mist en hoeveel
+  recepten daardoor wegvallen (de namen staan als je er met de muis op staat). Heb je het
+  gereedschap weer bij je, dan telt het recept vanzelf weer mee. Een hogere rod telt niet
+  voor een lagere. Een plek als een anvil, forge of loom telt niet mee.
+- Sinds 0.17.0 tellen bij Enchanting ook de enchants mee, niet alleen rods, wands en
+  oils. Een enchant levert niets op om te verkopen, maar is vaak het goedkoopste skill
+  point: je zet hem steeds opnieuw op een eigen item. Open na deze update je
+  Enchanting-venster een keer, dan worden de enchants gelezen.
+- Na deze update moet je het spel een keer helemaal afsluiten en opnieuw starten.
+
+Wat verkoopt er? (de wacht)
+---------------------------
+Niemand houdt bij wat er verkocht wordt, en hoeveel er te koop staat zegt daar weinig
+over. Daarom kijkt de addon mee terwijl je bij de Auction House staat (bijvoorbeeld
+tijdens het craften, met het AH-venster open): om de anderhalve minuut leest hij van een paar
+items wat er te koop staat en schrijft op wat er sinds de vorige keer verdwenen is.
+- Wat aan de goedkope kant weg is, is gekocht, of ingetrokken door de goedkoopste
+  verkoper. Het spel zegt niet welke van de twee, dus het is een schatting.
+- Wat hogerop verdween terwijl er goedkopere bleven staan, is ingetrokken of verlopen.
+Je ziet het in het venster onder WATCH (naast VENDOR, AH en LEVEL). Links de gevolgde
+items met één getal: hoeveel er per uur aan de goedkope kant verdween. Goud is een half
+uur of langer gevolgd, grijs korter (dan staat er hoe lang). Rechts het item dat je
+aanklikt, met de metingen als staafjes. PICK FOR ME kiest de items voor je, STOP
+WATCHING haalt het gekozen item eraf, en shift-klik op een item (in je tassen, op de AH)
+terwijl WATCH open staat zet het erbij. De woorden in de kop zijn de Auction Houses
+waar gemeten is. De steden van je factie delen één Auction House en staan samen onder
+CITY; die van Gadgetzan is een andere markt en heeft zijn eigen cijfers. Doe daar geen
+full scan: Auctionator heeft één prijslijst en zet er dan de prijzen van Gadgetzan in.
+Hij volgt vanzelf wat je zelf op de AH hebt gezet (de laatste twee weken), en wat je
+erbij zet: typ /ledger watch, een spatie, en shift-klik het item (hooguit 12 items,
+alleen stapelbare). Weet je niet wat je moet volgen? /ledger watch best kiest ze voor
+je, uit wat het character waar je op speelt kan maken (alleen geleerde recepten): eerst
+wat een transmute oplevert, dan de stapelbare items die het meeste terugbrengen op hun
+materialen en waarvan er minstens 50 te koop staan. Doe eerst een full scan in je stad,
+want hij rekent met de prijzen daarvan. De lijst blijft daarna staan tot je zelf weer
+op PICK FOR ME of STOP WATCHING klikt, zodat elk item zijn half uur kan opbouwen. /ledger watch laat zien wat hij tot nu toe zag. Het telt alleen
+zolang jij er staat, dus het zegt meer naarmate je vaker en langer hebt gestaan.
+De addon kijkt alleen; hij koopt en verkoopt niets.
+
+Commando's
+----------
+/ledger                 venster open of dicht
+/ledger ah              het venster op de winst bij de Auction House (vendor = terug)
+/ledger level           het venster op de levelroute
+/ledger minimap off     het knopje bij de minimap weg (on = weer aan)
+/ledger status          wat er gelezen is en hoe oud de prijzen zijn
+/ledger round           de telling van de ronde in je chat
+/ledger bought          je laatste aankopen op de AH, met prijs per stuk
+/ledger sold            wat je zelf op de AH hebt gezet, wat verkocht is en hoe snel
+/ledger round new       opnieuw beginnen met tellen
+/ledger watch           wat er van de gevolgde items verdween terwijl je bij de AH stond
+/ledger watch best      de addon kiest zelf welke items hij volgt
+/ledger watch clear     alle metingen van de wacht wissen en opnieuw beginnen
+/ledger watch <item>    een item erbij volgen (shift-klik het); unwatch = eraf, off = uit
+/ledger keep 20         hoeveel silver MAX in je buidel laat
+/ledger scale 1.2       venster groter of kleiner (of sleep de hoek rechtsonder). Het
+                        venster is sinds 0.15.0 ruimer, met 23 regels; vind je het te
+                        groot, dan maakt /ledger scale 0.85 het weer ongeveer zo groot
+                        als het was.
+/ledger pane off        de regel in het professionvenster uit (on = weer aan)
+/ledger live off        niet meer live de prijzen van de AH opvragen (on = weer aan)
+/ledger forget <naam>   een character uit de lijst halen
+/ledger drop <beroep>   een beroep van dit character uit de lijst halen (bijvoorbeeld
+                        /ledger drop mining). Een beroep dat je hebt opgezegd hoort
+                        vanzelf te verdwijnen als je inlogt; dit is voor als dat niet lukt.
+/ledger reset           alle gelezen recepten vergeten
+
+Goed om te weten
+----------------
+- Staat er bij een materiaal "vendor, about ..." dan weet de addon dat een vendor het
+  verkoopt, maar heb jij die vendor nog niet bezocht. Open hem een keer (met Auctionator
+  aan), dan rekent de addon met jouw echte prijs, inclusief je korting.
+- Maakt een recept een wisselend aantal (bijvoorbeeld 2 tot 4 dynamiet), dan rekent de
+  addon met het gemiddelde. Open na deze update je professionvenster een keer opnieuw.
+- De prijzen zijn de laagste prijs van je laatste scan. Die verandert snel: scan opnieuw
+  voordat je inkoopt, en koop nooit boven het plafond.
+- "Per uur" telt alleen de tijd dat je staat te craften, niet het inkopen en lopen.
+- Prijzen ouder dan twee dagen telt de addon niet mee. Is je laatste volledige scan ouder
+  dan dat, dan vallen de meeste recepten uit de lijst: de leeftijd rechtsboven wordt rood
+  en onder de lijst staat dat je opnieuw moet scannen.

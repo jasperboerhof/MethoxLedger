@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: |cff8788eeMethox|r Ledger
+## Notes: Lists what your characters can craft from auction house materials and sell to a vendor for more, and counts what you really earned. Needs Auctionator for its prices. Type /ledger.
+## Author: Methox
+## Version: 0.21.0
+## SavedVariables: MethoxLedgerDB
+## OptionalDeps: Auctionator
+## AddonCompartmentFunc: MethoxLedger_OnAddonCompartmentClick
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+
+MethoxLedger.lua
+LevelData.lua
+Level.lua
+Window.lua
+Pane.lua
