@@ -227,21 +227,28 @@ end
 local function Spot(p) return ("%s, %s %d, %d"):format(p.name, p.zone or "?", math.floor(p.x + 0.5), math.floor(p.y + 0.5)) end
 L.Spot = Spot
 
--- Where a recipe that is not learned comes from: { text, place } (place only for a vendor),
--- or nil when nothing is known.
+-- Where a recipe that is not learned comes from: { text, place, fdb } (place only for a
+-- vendor; fdb when the data is ForeverDB's, which has to be credited where it shows), or
+-- nil when nothing is known.
+L.CREDIT = "Data from ForeverDB.net (foreverdb.net)."
 function L.Source(id)
 	local s = ML.LevelData and ML.LevelData.src and ML.LevelData.src[id]
 	if not s then return nil end
+	local fdb = s.f == 1
 	local v = Pick(s.v)
 	if #v > 0 then
 		local p = Place(v[1])
 		local text = "Sold by " .. Spot(p)
 		if v[2] then text = text .. " (also " .. Spot(Place(v[2])) .. ")" end
-		return { text = text .. ".", place = p }
+		return { text = text .. ".", place = p, fdb = fdb }
 	end
 	local side = Side()
-	if s.q and (s.q[2] == side or s.q[2] == "AH") then return { text = ("From the quest %s."):format(s.q[1]) } end
-	if s.d and s.d > 0 then return { text = ("Drops from %d kind%s of mob."):format(s.d, s.d > 1 and "s" or "") } end
+	if s.q and (s.q[2] == side or s.q[2] == "AH") then
+		-- "#96622": a quest ForeverDB knows by its number only
+		local quest = s.q[1]:match("^#(%d+)$")
+		return { text = quest and ("From quest %s (no name known yet)."):format(quest) or ("From the quest %s."):format(s.q[1]), fdb = fdb }
+	end
+	if s.d and s.d > 0 then return { text = ("Drops from %d kind%s of mob."):format(s.d, s.d > 1 and "s" or ""), fdb = fdb } end
 	return nil
 end
 

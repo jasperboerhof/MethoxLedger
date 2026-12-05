@@ -1161,6 +1161,7 @@ local function DrawDetail(e)
 		local from = ML.Level and ML.Level.Source(e.id)
 		if from then
 			text = text .. "\n\n" .. from.text
+			if from.fdb then text = text .. " " .. ML.Level.CREDIT end
 			if from.place and from.place.map > 0 then
 				d.mapTo = from.place
 				d.map:Show()

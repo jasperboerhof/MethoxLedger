@@ -191,6 +191,11 @@ Goed om te weten bij LEVEL:
   blauwe regel ("AT 150: TRAIN EXPERT", "TRAINER, ...") doet hetzelfde voor die trainer. Wie
   welke rank leert komt uit een lijst van Warcraft Tavern; het spel zelf zegt het pas als je
   bij de trainer staat.
+- Waar een recept vandaan komt staat in de data van QuestieDB en, voor wat die niet weet,
+  van ForeverDB.net (https://foreverdb.net). Daar staat dan "Data from ForeverDB.net"
+  achter. Van ForeverDB weet de addon ook dat zo'n 40 recepten (Heavy Silk Bandage,
+  EZ-Thro Dynamite II, Elixir of Greater Defense, ...) geen trainer hebben maar van een
+  verkoper, een drop of een quest komen; de route rekent er dus niet meer mee.
 - Wil je een recept niet maken (een bag die je niet kwijt kunt)? Klik op de stap en dan
   op AVOID: de route wordt zonder dat recept opnieuw berekend. Het recept staat daarna
   onderaan de lijst onder AVOIDED; klik het daar aan om het weer mee te laten doen.

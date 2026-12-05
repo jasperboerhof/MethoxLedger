@@ -2,7 +2,7 @@
 ## Title: |cff8788eeMethox|r Ledger
 ## Notes: Lists what your characters can craft from auction house materials and sell to a vendor for more, and counts what you really earned. Needs Auctionator for its prices. Type /ledger.
 ## Author: Methox
-## Version: 0.21.0
+## Version: 0.22.0
 ## SavedVariables: MethoxLedgerDB
 ## OptionalDeps: Auctionator
 ## AddonCompartmentFunc: MethoxLedger_OnAddonCompartmentClick
