@@ -1151,7 +1151,7 @@ local function DrawDetail(e)
 			s.id = nil
 			s:Hide()
 		end
-		local text = ("Not learned yet on %s. It would leave about %s per craft."):format(e.who, Money(e.perCraft))
+		local text = ("Not learned yet on %s. It would leave about %s per craft."):format(e.who, Money(e.profit))
 		if e.transmute then
 			text = ("Not learned yet on %s. One transmute would leave about %s%s."):format(e.who, Money(e.profit),
 				e.wait and (", and it can be done once per " .. Wait(e.wait)) or "; it is on a cooldown")

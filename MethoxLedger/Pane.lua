@@ -153,7 +153,7 @@ local function UpdateLine()
 		line:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, gap)
 		Shade(line.bg, e.thin and GREY or GOLD)
 		line.icon:SetTexture(e.icon or ML.ItemIcon(e.item))
-		local craft, hour = "VENDOR " .. Money(e.perCraft) .. " /craft", ML.MoneyShort(e.perHour) .. " /hour"
+		local craft, hour = "VENDOR " .. Money(e.profit) .. " /craft", ML.MoneyShort(e.perHour) .. " /hour"
 		line.top:SetText(craft .. "   " .. Money(e.perMin) .. " /min   " .. hour)
 		if line.top:GetStringWidth() > WIDTH - HEIGHT - 14 then line.top:SetText(craft .. "   " .. hour) end -- too long: the hour says the same as the minute
 		local first

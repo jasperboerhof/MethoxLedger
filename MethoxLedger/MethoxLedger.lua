@@ -587,7 +587,7 @@ local function Price(who, prof, id, recipe, makers, market, enchanters)
 	}
 	e.perMin = profit / e.seconds * 60
 	e.perHour = e.perMin * 60 -- an hour of nothing but casting: buying and walking are not in it
-	e.perCraft = profit / e.crafts
+	e.perCraft = profit / e.crafts -- per cast, the casts of what it makes first included; "per craft" on screen is e.profit (0.22.1)
 	local room = 1
 	for item, b in pairs(c.buys) do
 		local buy = { id = item, n = b.n, unit = b.unit, from = b.from, guess = b.guess }
