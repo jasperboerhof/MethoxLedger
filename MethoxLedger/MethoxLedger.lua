@@ -457,6 +457,26 @@ end
 
 ML.ReadCooldowns = ReadCooldowns
 
+-- A recipe learned at a trainer was only known to the Ledger once the profession window
+-- had been open again: the route went on saying "TRAINER, ..." for what the user had just
+-- bought, standing at the trainer (2026-12-13). The client names the recipe when it is
+-- learned; the next reading of the window still has the last word.
+local function Learned(id)
+	if not (DB and me) then return end
+	DB.probe.learned = Secret(id) and "secret" or (type(id) .. " " .. tostring(id))
+	if Secret(id) or type(id) ~= "number" then return end
+	local char = DB.chars[me]
+	for name, prof in pairs(char and char.profs or {}) do
+		local r = prof.recipes and prof.recipes[id]
+		if r and not r.learned then
+			r.learned = true
+			prof.known = (prof.known or 0) + 1
+			Log(("%s: learned %s"):format(name, r.name))
+			ML.Changed()
+		end
+	end
+end
+
 local queued
 local function QueueIndex()
 	if queued then return end
@@ -2081,6 +2101,10 @@ ML:SetScript("OnEvent", function(self, event, ...)
 			local ok, err = pcall(Prune, "skills changed")
 			if not ok then Log("prune: " .. tostring(err)) end
 		end)
+	elseif event == "NEW_RECIPE_LEARNED" then
+		local ok, err = pcall(Learned, (...))
+		if not ok then Log("learned: " .. tostring(err)) end
+		QueueIndex()
 	elseif event == "TRADE_SKILL_SHOW" then
 		if ML.Pane then ML.Pane.Hook() end
 		QueueIndex()

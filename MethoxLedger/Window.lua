@@ -1905,7 +1905,7 @@ local function DrawLevel(plan, index)
 	d.lshop:On(W.AuctionHouseOpen())
 	d.open:SetShown(C_TradeSkillUI ~= nil and type(C_TradeSkillUI.OpenRecipe) == "function")
 	-- a recipe still to learn: the trainer who teaches it, as a map pin (0.19.0)
-	local trainer = not row.known and Lv.Trainer(plan.prof, row.rank or Lv.RankFor(row.learn), row.npc) or nil
+	local trainer = not row.known and not (row.far and not row.rank) and Lv.Trainer(plan.prof, row.rank or Lv.RankFor(row.learn), row.npc) or nil
 	d.lmap.to = trainer
 	d.lmap:SetShown(trainer ~= nil)
 
@@ -1945,7 +1945,8 @@ local function DrawLevel(plan, index)
 			note[#note + 1] = ("|cff6fa8dcNot learned yet: %s teaches it at skill %d%s.|r"):format(row.npc or "a trainer", at, row.fee and (" for " .. Money(row.fee)) or "")
 		elseif row.far then
 			-- not on the list of the trainer that was read (0.24.0)
-			note[#note + 1] = ("|cff6fa8dcNot learned yet, and %s does not teach it. The %s trainer may, around skill %d (a guess).|r"):format(row.notAt or "the trainer read", row.rank or "next", at)
+			note[#note + 1] = (row.rank and "|cff6fa8dcNot learned yet, and %s does not teach it. The %s trainer may, around skill %d (a guess).|r"
+				or "|cff6fa8dcNot learned yet, and %s does not teach it%s. Another trainer may, around skill %d (a guess): who is not known.|r"):format(row.notAt or "the trainer read", row.rank or "", at)
 		else
 			note[#note + 1] = ("|cff6fa8dcNot learned yet: a trainer should teach it around skill %d (a guess: check at the trainer).|r"):format(at)
 		end
@@ -2058,9 +2059,9 @@ LevelView = function()
 					said[row.id] = true
 					local at = math.max(row.learn, 1)
 					local when = at <= plan.from and "NOW" or ((row.kind == 0 and "AT " or "AT ABOUT ") .. at)
-					local who = row.far and ((row.rank or "next"):upper() .. " TRAINER (A GUESS)") or "TRAINER"
+					local who = row.far and ((row.rank or "another"):upper() .. " TRAINER (A GUESS)") or "TRAINER"
 					items[#items + 1] = { blue = true, label = ("%s: %s, %s%s"):format(when, who, row.name:upper(), row.fee and ("  " .. Short(row.fee)) or ""),
-						place = Lv.Trainer(plan.prof, row.rank or Lv.RankFor(row.learn), row.npc) }
+						place = not (row.far and not row.rank) and Lv.Trainer(plan.prof, row.rank or Lv.RankFor(row.learn), row.npc) or nil }
 				end
 				items[#items + 1] = { step = step, index = i }
 			end

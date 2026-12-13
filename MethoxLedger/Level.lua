@@ -127,6 +127,15 @@ local function Rows(who, profName)
 	-- "far": most likely the next rank's trainer has it, and nobody read that one yet.
 	local farRank = top and L.RankFor(top)
 	farRank = farRank == "Journeyman" and "Expert" or farRank and "Artisan" or nil
+	-- a trainer of that rank was read already (0.24.1): then it is not his either, and
+	-- nothing says whose it is. No rank, no pin.
+	local ranks = ML.LevelData and ML.LevelData.ranks and ML.LevelData.ranks[profName]
+	for _, p in ipairs(farRank and ranks and ranks[farRank] or {}) do
+		for _, service in pairs(taught or {}) do
+			if type(service) == "table" and service.npc == p[1] then farRank = nil end
+		end
+		if not farRank then break end
+	end
 
 	-- recipes the user told the route to leave out (0.18.0: it wanted him to make bags, which
 	-- he can neither disenchant nor sell for anything). Kept apart, so the view can list them
