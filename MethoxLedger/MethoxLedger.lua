@@ -62,6 +62,7 @@ local DEFAULTS = {
 	watching = true, -- with the auction house open, read the ladders of the watched items every few minutes
 	watch = {},      -- item ids the user asked to have watched
 	unwatched = {},  -- item ids of his own auctions he took off the watch
+	cooldowns = {},  -- per character and recipe: ready (the moment it can be made again), by ("client" or "cast"), at
 	flow = {},       -- per watched item what left its ladder between readings: n, secs, front, money, pulled, added, trail
 	log = {},        -- quiet log: what was read and what went wrong
 	probe = {},      -- quiet log: what this client's profession API answered
@@ -229,6 +230,10 @@ local function Index()
 	char.profs[name].known = known
 	ML.Changed()
 	if ML.Prune then ML.Prune("a profession window") end
+	if ML.ReadCooldowns then
+		local ok, err = pcall(ML.ReadCooldowns, "a profession window")
+		if not ok then Log("cooldown: " .. tostring(err)) end
+	end
 end
 
 -- A profession the character dropped stayed in the list for good: it is only read when its
@@ -284,6 +289,173 @@ local function Prune(when)
 	for _, name in ipairs(gone) do Drop(name, "no longer a profession of this character") end
 end
 ML.Prune = Prune
+
+---------------------------------------------------------------------------
+-- Cooldowns (0.23.0)
+---------------------------------------------------------------------------
+-- The game shows what is left of a transmute's cooldown only in the profession window of
+-- the character that has it. The user asked for a place that keeps them for all of his
+-- characters (2026-12-13). Kept as the moment it is ready again, so it stays right on
+-- another character and after logging out: DB.cooldowns[character][recipe] = { ready, by,
+-- at }. Two sources. The client, asked for what is left (nobody saw these calls answer for
+-- a recipe on this client: probe.cooldown says what they gave). And the character's own
+-- cast of the recipe, which starts the length the client gave for it. What the client
+-- says is left wins; when it says "none" while a cast says otherwise, the cast stands
+-- and the log says so, since a wrong "ready" is worse than a late one.
+local COOL_MIN = 3600       -- a recipe's cooldown from an hour up is kept
+local COOL_SAY = 20 * 3600  -- the line at login is for those of about a day or longer
+local COOL_SOON = 2 * 3600  -- ... that are ready, or will be within this
+
+local function Secret(v) return type(issecretvalue) == "function" and issecretvalue(v) end
+
+-- What the client says is left of a recipe's cooldown: seconds, 0 for none, nil when it
+-- does not say; and how it answered.
+local function ClientLeft(id, wait)
+	local how, answered = {}, false
+	if T and type(T.GetRecipeCooldown) == "function" then
+		local ok, left = pcall(T.GetRecipeCooldown, id)
+		how[#how + 1] = "recipe: " .. (not ok and "threw" or Secret(left) and "secret" or tostring(left))
+		if ok and not Secret(left) then
+			answered = true
+			if type(left) == "number" and left > 0 and left <= wait + 60 then return left, table.concat(how, ", ") end
+		end
+	end
+	local start, length, ok
+	if C_Spell and type(C_Spell.GetSpellCooldown) == "function" then
+		local cd
+		ok, cd = pcall(C_Spell.GetSpellCooldown, id)
+		if ok and type(cd) == "table" then start, length = cd.startTime, cd.duration end
+	elseif type(GetSpellCooldown) == "function" then
+		ok, start, length = pcall(GetSpellCooldown, id)
+	end
+	if Secret(start) or Secret(length) then
+		how[#how + 1] = "spell: secret"
+	elseif ok and type(start) == "number" and type(length) == "number" then
+		how[#how + 1] = ("spell: %.0f of %.0f"):format(start, length)
+		-- under a minute is the pause after any cast, not this recipe's cooldown
+		if length >= 60 then
+			local left = start + length - GetTime()
+			-- a start from before the computer was restarted gives nonsense: no answer then
+			if left > wait + 60 then return nil, table.concat(how, ", ") end
+			return math.max(0, left), table.concat(how, ", ")
+		end
+		answered = true
+	elseif ok ~= nil then
+		how[#how + 1] = "spell: " .. (ok and "nothing" or "threw")
+	end
+	return answered and 0 or nil, table.concat(how, ", ")
+end
+
+local function ReadCooldowns(when)
+	if not (DB and me) then return end
+	if InCombatLockdown and InCombatLockdown() then return end
+	local char = DB.chars[me]
+	if not char then return end
+	DB.cooldowns[me] = DB.cooldowns[me] or {}
+	local mine, changed, now = DB.cooldowns[me], false, time()
+	for _, prof in pairs(char.profs) do
+		for id, r in pairs(prof.recipes or {}) do
+			if r.learned and r.wait and r.wait >= COOL_MIN then
+				local left, how = ClientLeft(id, r.wait)
+				local said = ("%s: %s, so %s (%s)"):format(r.name, how, tostring(left and math.floor(left)), when)
+				DB.probe.cooldown = said
+				if left and left > 0 then DB.probe.cooldownRunning = said end
+				local c = mine[id]
+				if left and left > 0 then
+					local ready = now + math.floor(left + 0.5)
+					if not c or math.abs(c.ready - ready) > 60 then
+						mine[id] = { ready = ready, by = "client", at = now }
+						changed = true
+					end
+				elseif left == 0 then
+					if not c then
+						mine[id] = { ready = 0, by = "client", at = now }
+						changed = true
+					elseif c.ready > now + 60 and not c.clash then
+						c.clash = now
+						Log(("cooldown: the client says %s is ready, its %s says not for %d min (%s)"):format(r.name, c.by, math.floor((c.ready - now) / 60), how))
+					end
+				end
+			end
+		end
+	end
+	if changed then ML.Changed() end
+end
+
+-- The character's own cast of a recipe that has a cooldown starts it.
+local function CastDone(unit, spell)
+	if not (DB and me) or Secret(unit) or Secret(spell) or unit ~= "player" or type(spell) ~= "number" then return end
+	local char = DB.chars[me]
+	for _, prof in pairs(char and char.profs or {}) do
+		local r = prof.recipes and prof.recipes[spell]
+		if r and r.wait and r.wait >= COOL_MIN then
+			r.learned = true -- it was just cast
+			DB.cooldowns[me] = DB.cooldowns[me] or {}
+			DB.cooldowns[me][spell] = { ready = time() + r.wait, by = "cast", at = time() }
+			ML.Changed()
+			-- recipes that share its cooldown: the client knows, a moment later
+			C_Timer.After(1.5, function()
+				local ok, err = pcall(ReadCooldowns, "a cast")
+				if not ok then Log("cooldown: " .. tostring(err)) end
+			end)
+			return
+		end
+	end
+end
+
+-- Seconds left of a character's cooldown on a recipe, 0 when ready, nil when never seen.
+function ML.Cooldown(who, id)
+	local c = DB and DB.cooldowns[who] and DB.cooldowns[who][id]
+	if not c then return nil end
+	return math.max(0, c.ready - time())
+end
+
+-- "ready", "in 40 min", "in 31 h", "in 3 d 2 h"
+function ML.Until(left)
+	if left <= 0 then return "ready" end
+	if left < 3600 then return ("in %d min"):format(math.max(1, math.floor(left / 60 + 0.5))) end
+	if left < 48 * 3600 then return ("in %d h"):format(math.floor(left / 3600 + 0.5)) end
+	local hours = math.floor(left / 3600 + 0.5)
+	return ("in %d d %d h"):format(math.floor(hours / 24), hours % 24)
+end
+
+-- Every cooldown seen, of all characters: who, id, name, wait, left. The ready ones
+-- first, then by what is left.
+function ML.Cooldowns()
+	local list = {}
+	for who, char in pairs(DB and DB.chars or {}) do
+		for _, prof in pairs(char.profs or {}) do
+			for id, r in pairs(prof.recipes or {}) do
+				local left = r.learned and r.wait and r.wait >= COOL_MIN and ML.Cooldown(who, id)
+				if left then list[#list + 1] = { who = who, id = id, name = r.name, wait = r.wait, left = left } end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.left ~= b.left then return a.left < b.left end
+		if a.who ~= b.who then return a.who < b.who end
+		return a.name < b.name
+	end)
+	return list
+end
+
+-- One line in the chat at login, only when a long cooldown is ready or nearly.
+local function SayCooldowns()
+	local parts, more = {}, 0
+	for _, c in ipairs(ML.Cooldowns()) do
+		if c.wait >= COOL_SAY and c.left <= COOL_SOON then
+			if #parts < 4 then
+				parts[#parts + 1] = ("|cffffffff%s|r %s (%s)"):format(c.name, ML.Until(c.left), c.who)
+			else
+				more = more + 1
+			end
+		end
+	end
+	if #parts == 0 then return end
+	Print("cooldowns: " .. table.concat(parts, ", ") .. (more > 0 and (" and %d more"):format(more) or ""))
+end
+
+ML.ReadCooldowns = ReadCooldowns
 
 local queued
 local function QueueIndex()
@@ -1853,6 +2025,9 @@ ML:SetScript("OnEvent", function(self, event, ...)
 			if not ok then Log("prune: " .. tostring(err)) end
 			local mended, why = pcall(Mend)
 			if not mended then Log("watch: " .. tostring(why)) end
+			local read, wrong = pcall(ReadCooldowns, "login")
+			if not read then Log("cooldown: " .. tostring(wrong)) end
+			pcall(SayCooldowns)
 			-- after a /reload with the auction house open no event says so
 			if _G.AuctionHouseFrame and _G.AuctionHouseFrame:IsShown() then
 				atAuction = true
@@ -1891,6 +2066,10 @@ ML:SetScript("OnEvent", function(self, event, ...)
 		atVendor = event == "MERCHANT_SHOW"
 	elseif event == "PLAYER_MONEY" then
 		MoneyMoved()
+	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+		local unit, _, spell = ...
+		local ok, err = pcall(CastDone, unit, spell)
+		if not ok then Log("cooldown: " .. tostring(err)) end
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		money = Purse()
 	elseif event == "BAG_UPDATE_DELAYED" then
@@ -1931,6 +2110,7 @@ Reg("COMMODITY_PURCHASE_SUCCEEDED")
 Reg("COMMODITY_PURCHASE_FAILED")
 Reg("CHAT_MSG_SYSTEM")
 Reg("AUCTION_HOUSE_AUCTION_CREATED")
+Reg("UNIT_SPELLCAST_SUCCEEDED")
 
 ---------------------------------------------------------------------------
 -- Slash commands

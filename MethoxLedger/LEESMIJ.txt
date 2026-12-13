@@ -135,6 +135,12 @@ oplevert en hoe vaak het kan: "+7s 81c /1 h" is een keer per uur. Je kiest er ge
 aantal bij, want er zit een cooldown op. Onder het recept staat wat je ervoor nodig hebt
 (een Philosopher's Stone). Staat er "/craft" in plaats van de tijd, open dan je
 Alchemy-venster een keer: daar leest de addon de cooldown uit.
+Sinds 0.23.0 houdt de addon ook bij wanneer een cooldown weer klaar is, van al je
+characters: zodra je het recept een keer gemaakt hebt (of je profession-venster open
+is geweest) staat er achter het recept "ready" of "in 31 h" in plaats van "/47 h".
+Hetzelfde lijstje staat in de tooltip van het muntje bij de minimap, en bij het
+inloggen zegt een regel in de chat welke lange cooldown (een dag of langer) klaar of
+bijna klaar is. Dat werkt ook voor andere recepten met een cooldown, zoals Mooncloth.
 
 Disenchanten (DE)
 -----------------

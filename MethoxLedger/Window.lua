@@ -987,6 +987,10 @@ local function Value(e)
 		if not e.worth or e.worth == 0 then return "not now" end
 		return ("pays for %d"):format(e.worth)
 	end
+	-- a learned recipe on a cooldown that was seen (0.23.0): when it can be made again, in
+	-- place of how often, which the right side still says
+	local left = e.learned and e.wait and e.market ~= "vendor" and ML.Cooldown(e.who, e.id)
+	if left then return "+" .. Short(e.showProfit) .. "  " .. ML.Until(left) end
 	if e.transmute then return "+" .. Short(e.showProfit) .. " /" .. (e.wait and Wait(e.wait) or "craft") end
 	if e.market ~= "vendor" then return "+" .. Short(e.showProfit) .. " /craft" end -- "ah" and "de"
 	return Short(e.showMin * 60) .. " /hour"
@@ -1192,7 +1196,9 @@ local function DrawDetail(e)
 	d.time:ClearAllPoints()
 	if e.transmute then
 		d.time:SetPoint("LEFT", d.bar, "LEFT", 0, 0)
-		d.time:SetText(e.wait and ("ONE TRANSMUTE, ONCE PER " .. Wait(e.wait):upper()) or "ONE TRANSMUTE, ON A COOLDOWN")
+		local left = e.learned and ML.Cooldown(e.who, e.id)
+		d.time:SetText((e.wait and ("ONE TRANSMUTE, ONCE PER " .. Wait(e.wait):upper()) or "ONE TRANSMUTE, ON A COOLDOWN")
+			.. (left and (": " .. (left == 0 and "READY" or ("AGAIN " .. ML.Until(left):upper()))) or ""))
 	else
 		d.time:SetPoint("LEFT", d.max, "RIGHT", 10, 0)
 	end
@@ -1302,6 +1308,9 @@ local function DrawDetail(e)
 	end
 	if e.transmute then
 		note[#note + 1] = e.tools and ("It needs: " .. e.tools .. ".") or "A transmute needs a Philosopher's Stone."
+	elseif e.learned and e.wait then
+		local left = ML.Cooldown(e.who, e.id)
+		if left then note[#note + 1] = ("It is on a cooldown of %s: %s on %s."):format(Wait(e.wait), left == 0 and "ready now" or ("ready " .. ML.Until(left)), e.who) end
 	end
 	if e.most then
 		note[#note + 1] = ("A craft makes %d to %d; this counts the average, %s."):format(e.count, e.most, (e.mean % 1 == 0) and ("%d"):format(e.mean) or ("%.1f"):format(e.mean))
@@ -2381,6 +2390,14 @@ function W.Mini()
 			GameTooltip:AddLine("Methox Ledger")
 			GameTooltip:AddLine("Click: open or close the list.", 1, 1, 1)
 			GameTooltip:AddLine("This round: " .. (net >= 0 and "+" or "") .. Money(net), 1, 1, 1)
+			-- the cooldowns of every character, the ready ones first and light
+			local cools = ML.Cooldowns()
+			for i = 1, math.min(#cools, 8) do
+				local c = cools[i]
+				local v = c.left == 0 and 1 or 0.7
+				GameTooltip:AddDoubleLine(c.name .. " (" .. c.who .. ")", ML.Until(c.left), v, v, v, v, v, v)
+			end
+			if #cools > 8 then GameTooltip:AddLine(("and %d more cooldowns"):format(#cools - 8), 0.7, 0.7, 0.7) end
 			GameTooltip:AddLine("Drag: move this button around the map.", 0.7, 0.7, 0.7)
 			GameTooltip:Show()
 		end)
