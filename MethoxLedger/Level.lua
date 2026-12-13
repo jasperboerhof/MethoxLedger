@@ -113,14 +113,20 @@ local function Rows(who, profName)
 	local taught = Taught(profName)
 	-- a trainer's list that was read in full says what it does not teach as well: up to
 	-- the highest skill on it, a recipe that is not there is no trainer's recipe
-	local top, services = nil, 0
+	local top, services, topNpc = nil, 0, nil
 	for _, service in pairs(taught or {}) do
 		if type(service) == "table" and type(service.skill) == "number" then
 			services = services + 1
-			if not top or service.skill > top then top = service.skill end
+			if not top or service.skill > top then top, topNpc = service.skill, service.npc end
 		end
 	end
 	if services < 5 then top = nil end
+	-- and above that skill (0.24.0): a recipe guessed to be a trainer's is not this trainer's.
+	-- The route sent the user at Tailoring 200 to "NOW: TRAINER, SIMPLE BLACK DRESS" with a pin
+	-- on the Expert trainer, whose list as read ends at 190 (2026-12-13). Such a recipe is
+	-- "far": most likely the next rank's trainer has it, and nobody read that one yet.
+	local farRank = top and L.RankFor(top)
+	farRank = farRank == "Journeyman" and "Expert" or farRank and "Artisan" or nil
 
 	-- recipes the user told the route to leave out (0.18.0: it wanted him to make bags, which
 	-- he can neither disenchant nor sell for anything). Kept apart, so the view can list them
@@ -153,6 +159,8 @@ local function Rows(who, profName)
 					row.fee, row.npc = asked.cost, asked.npc
 				elseif row.kind == 2 and top and row.learn <= top then
 					row.kind = 3 -- not on the list that was read: where it comes from is not known
+				elseif row.kind == 2 and top then
+					row.far, row.rank, row.notAt = true, farRank, topNpc
 				end
 			end
 			local c = ML.CostOf(who, id)
@@ -388,6 +396,15 @@ function L.Plan(who, profName)
 		end
 	end
 	for _, t in ipairs(plan.lacking) do table.sort(t.names) end
+	-- a trainer of the next rank whose list nobody read, while the skill already lets the
+	-- character train there: going there first makes the route sure (and often cheaper)
+	for _, r in ipairs(rows) do
+		if r.far and r.g > from and not plan.visit then
+			for _, cap in ipairs(CAPS) do
+				if cap.rank == r.rank and from >= cap.skill then plan.visit = cap end
+			end
+		end
+	end
 	table.sort(plan.lacking, function(a, b) return a.tool < b.tool end)
 	local s, current, step = from, nil, nil
 	while s < to do
@@ -398,18 +415,23 @@ function L.Plan(who, profName)
 			end
 		end
 		-- the cheapest point among what is orange or yellow here; a green recipe only when
-		-- there is nothing else
-		local best, bestCost, slow, slowCost
+		-- there is nothing else. A "far" recipe, one no trainer that was read teaches, only
+		-- when nothing sure is orange or yellow: the route must not rest on a guess while
+		-- there is something he can learn where he stands.
+		local best, bestCost, slow, slowCost, far, farCost
 		for _, r in ipairs(rows) do
 			if Usable(r, s) then
 				local p = PerPoint(r, s)
 				if Green(r, s) then
-					if not slowCost or p < slowCost then slow, slowCost = r, p end
+					if not r.far and (not slowCost or p < slowCost) then slow, slowCost = r, p end
+				elseif r.far then
+					if not farCost or p < farCost then far, farCost = r, p end
 				elseif not bestCost or p < bestCost then
 					best, bestCost = r, p
 				end
 			end
 		end
+		if not best then best, bestCost = far, farCost end
 		if not best then best, bestCost = slow, slowCost end
 		if not best then
 			plan.blocked = s
@@ -417,7 +439,7 @@ function L.Plan(who, profName)
 		end
 		-- stay with the recipe of the step before while it is not much dearer, but not into
 		-- its green when something else is not green
-		if current and current ~= best and Usable(current, s) and (Green(best, s) or not Green(current, s)) then
+		if current and current ~= best and Usable(current, s) and (Green(best, s) or not Green(current, s)) and (best.far or not current.far) then
 			local stay = PerPoint(current, s)
 			if stay <= bestCost + math.abs(bestCost) * 0.25 + 50 then best = current end
 		end
