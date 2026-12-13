@@ -222,7 +222,7 @@ end
 -- The amount to make walks over 1, 10, 20 and 50.
 local function Step(by)
 	-- the next step under or over where it stands, which after MAX can be any number
-	if frame.detail then frame.detail.count:ClearFocus() end -- a number being typed is done
+	if frame.detail then frame.detail.count:ClearFocus() frame.detail.goal:ClearFocus() end -- a number being typed is done
 	local n, to = ML.DB.times, nil
 	for _, step in ipairs(TIMES) do
 		if by < 0 and step < n then to = step end
@@ -709,6 +709,73 @@ local function Build()
 	end
 	d.scopes.step:SetPoint("LEFT", lbar, "LEFT", 0, 0)
 	d.scopes.all:SetPoint("LEFT", d.scopes.step, "RIGHT", 12, 0)
+	-- The skill the route ends at, to type (0.25.0): he needed 230 and the list said TO 300.
+	-- It counts while it is typed, as the amount does, once it is a skill ahead of his own;
+	-- an empty box or Escape gives the usual end back.
+	local goal = CreateFrame("EditBox", nil, lbar)
+	goal:SetSize(30, 18)
+	goal:SetPoint("LEFT", d.scopes.all, "RIGHT", 4, 0)
+	goal.bg = goal:CreateTexture(nil, "BACKGROUND")
+	goal.bg:SetAllPoints()
+	goal.bg:SetColorTexture(0.105, 0.11, 0.137, 1)
+	goal:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
+	goal:SetTextColor(1, 0.96, 0.90)
+	goal:SetJustifyH("CENTER")
+	goal:SetAutoFocus(false)
+	goal:SetNumeric(true)
+	goal:SetMaxLetters(3)
+	local function TakeGoal(self)
+		local plan = frame.levelPlan
+		if not plan then return end
+		local typed = tonumber(self:GetText())
+		if not typed then return end
+		typed = math.floor(typed)
+		if typed > 300 then typed = 300 end
+		if typed <= plan.from or typed == plan.to then return end
+		ML.Level.Goal(plan.who, plan.prof, typed)
+		DB.levelScope = "all"
+		W.Refresh()
+	end
+	goal:SetScript("OnEditFocusGained", function(self)
+		local plan = frame.levelPlan
+		self.before = plan and { plan.who, plan.prof, plan.goal, DB.levelScope }
+		self:HighlightText()
+	end)
+	goal:SetScript("OnTextChanged", function(self, user)
+		if user then TakeGoal(self) end
+	end)
+	goal:SetScript("OnEnterPressed", function(self)
+		local plan = frame.levelPlan
+		if plan and plan.goal and (self:GetText() or "") == "" then -- emptied: the usual end again
+			ML.Level.Goal(plan.who, plan.prof, nil)
+		end
+		self:ClearFocus()
+		W.Refresh()
+	end)
+	goal:SetScript("OnEscapePressed", function(self)
+		local before = self.before
+		self:ClearFocus()
+		if before then
+			ML.Level.Goal(before[1], before[2], before[3])
+			DB.levelScope = before[4]
+			W.Refresh()
+		end
+	end)
+	goal:SetScript("OnEditFocusLost", function(self)
+		self.before = nil
+		self:HighlightText(0, 0)
+		local plan = frame.levelPlan
+		if plan then self:SetText(tostring(plan.goal or plan.blocked or plan.to)) end
+	end)
+	goal:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:AddLine("Methox Ledger")
+		GameTooltip:AddLine("The skill the route and its shopping end at. Click and type another, say 230.", 1, 1, 1, true)
+		GameTooltip:AddLine("Empty it and press Enter for the usual end, the cap of your rank.", 0.7, 0.7, 0.7, true)
+		GameTooltip:Show()
+	end)
+	goal:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	d.goal = goal
 	d.lshop = Chip(lbar, "SHOP ON AH", function() W.LevelShop() end, 22)
 	d.lshop:SetPoint("RIGHT")
 	d.lshop:SetScript("OnEnter", function(self)
@@ -1893,7 +1960,9 @@ local function DrawLevel(plan, index)
 	d.title:SetText(("%s  %sx%d"):format(row.name, step.sure and "" or "about ", n))
 	local all = DB.levelScope == "all"
 	d.scopes.step:Say("THIS STEP")
-	d.scopes.all:Say("TO " .. (plan.blocked or plan.to))
+	d.scopes.all:Say("TO")
+	frame.levelPlan = plan
+	if not d.goal:HasFocus() then d.goal:SetText(tostring(plan.goal or plan.blocked or plan.to)) end -- not while it is typed in
 	d.scopes.step:On(not all)
 	d.scopes.all:On(all)
 
@@ -2294,7 +2363,7 @@ end
 function W.Max()
 	local e = frame and frame.shown
 	if not (e and e.learned) or e.transmute then return end
-	if frame.detail then frame.detail.count:ClearFocus() end
+	if frame.detail then frame.detail.count:ClearFocus() frame.detail.goal:ClearFocus() end
 	if not W.AuctionHouseOpen() then
 		ML.Print("open the auction house first: the most you can make is counted on what is listed there.")
 		return

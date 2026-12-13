@@ -361,6 +361,27 @@ function L.Avoid(who, id, on)
 	plans = {}
 end
 
+-- A skill of the player's own choosing to end the route at (0.25.0: he needed Tailoring
+-- 230 for Mooncloth and the route and its shopping ran to 300). nil for none.
+function L.GoalOf(who, profName)
+	local t = ML.DB.levelTo
+	t = t and who and t[who]
+	local n = t and tonumber(t[profName])
+	return n and n >= 1 and math.floor(n) or nil
+end
+
+function L.Goal(who, profName, n)
+	local DB = ML.DB
+	if not (who and profName) then return end
+	n = tonumber(n)
+	n = n and n >= 1 and math.min(math.floor(n), TOP) or nil
+	DB.levelTo = DB.levelTo or {}
+	DB.levelTo[who] = DB.levelTo[who] or {}
+	DB.levelTo[who][profName] = n
+	if not next(DB.levelTo[who]) then DB.levelTo[who] = nil end
+	plans = {}
+end
+
 -- The route of one profession of one character: from its skill to the cap of its rank,
 -- or, at that cap, to the next one. nil when the profession was not read or has no
 -- recipe the route knows about.
@@ -386,8 +407,16 @@ function L.Plan(who, profName)
 		to = to or (from < TOP and TOP or from)
 	end
 	to = math.min(to, TOP)
+	-- his own end for the route, when it still lies ahead; one that was reached is forgotten
+	local usual, goal = to, L.GoalOf(who, profName)
+	if goal and goal > from then
+		to = math.min(goal, TOP)
+	elseif goal then
+		ML.DB.levelTo[who][profName] = nil
+		goal = nil
+	end
 
-	local plan = { who = who, prof = profName, from = from, to = to, max = max, steps = {}, mats = 0, back = 0, avoided = avoided }
+	local plan = { who = who, prof = profName, from = from, to = to, usual = usual, goal = goal, max = max, steps = {}, mats = 0, back = 0, avoided = avoided }
 	-- the recipes left out for a tool not carried, per tool, counting only those that would
 	-- give a point somewhere on this stretch (orange or yellow before grey, learned or
 	-- learnable by then): 67 recipes ask a Runed Truesilver Rod, few of them matter now

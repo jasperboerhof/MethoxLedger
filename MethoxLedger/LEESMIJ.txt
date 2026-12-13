@@ -173,7 +173,9 @@ is, en zegt dat er dan in het rood bij.
 
 Rechts staat wat je voor de gekozen stap moet kopen. Wat je al in je tassen hebt gaat
 eraf ("have 14"). Met THIS STEP en TO 150 kies je tussen de boodschappen voor deze stap
-of voor de hele route. Eronder staan drie bedragen: wat je nog moet kopen (COST), wat een
+of voor de hele route. Het getal achter TO kun je zelf typen: klik erop en typ de skill
+waar de route moet eindigen (bijvoorbeeld 230); de route en de boodschappen lopen dan tot
+daar. Maak het vakje leeg en druk op Enter voor het gewone einde, de cap van je rank. Eronder staan drie bedragen: wat je nog moet kopen (COST), wat een
 vendor geeft voor wat je maakt (VENDOR PAYS) en het verschil (NET COST).
 SHOP ON AH (met de Auction House open) zoekt wat je nog moet kopen op in de Shopping-tab
 van Auctionator, met de aantallen. OPEN opent het recept in je professionvenster.
