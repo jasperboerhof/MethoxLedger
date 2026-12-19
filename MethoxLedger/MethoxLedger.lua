@@ -439,6 +439,29 @@ function ML.Cooldowns()
 	return list
 end
 
+-- The COOLDOWNS view (0.26.0): every learned recipe with a cooldown, of all characters, also
+-- those never seen running (left nil), with what is known of the last one: ready (the
+-- moment), at (when it was read or cast) and by ("client" or "cast").
+function ML.CooldownBook()
+	local list = {}
+	for who, char in pairs(DB and DB.chars or {}) do
+		for prof, p in pairs(char.profs or {}) do
+			for id, r in pairs(p.recipes or {}) do
+				if r.learned and r.wait and r.wait >= COOL_MIN then
+					local c = DB.cooldowns[who] and DB.cooldowns[who][id]
+					list[#list + 1] = {
+						who = who, id = id, prof = prof, name = r.name, item = r.item, icon = r.icon, wait = r.wait,
+						left = ML.Cooldown(who, id), ready = c and c.ready, at = c and c.at, by = c and c.by,
+					}
+				end
+			end
+		end
+	end
+	return list
+end
+
+ML.COOL_SAY = COOL_SAY
+
 -- One line in the chat at login, only when a long cooldown is ready or nearly.
 local function SayCooldowns()
 	local parts, more = {}, 0
@@ -546,6 +569,22 @@ function ML.ItemIcon(id)
 	return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
+-- Crafted items the build marks as not disenchantable (the enchanter's own wands, a soul
+-- bag): Auctionator's value goes by kind, quality and level only and would price them.
+local NO_DISENCHANT = {
+-- 10 items, build 1.60.1.71542; made by _tools\nodisenchant.js
+	[249385] = true, -- Enchanting: Brilliant Wand
+	[249234] = true, -- Enchanting: Dreambough Wand
+	[249237] = true, -- Enchanting: Greater Eternal Wand
+	[11288] = true, -- Enchanting: Greater Magic Wand
+	[217287] = true, -- Enchanting: Greater Mystic Wand
+	[249232] = true, -- Enchanting: Lesser Eternal Wand
+	[11287] = true, -- Enchanting: Lesser Magic Wand
+	[11289] = true, -- Enchanting: Lesser Mystic Wand
+	[249144] = true, -- Enchanting: Twisted Nether Wand
+	[279271] = true, -- Tailoring: Felblood Soul Bag
+}
+
 -- What disenchanting one of an item brings on the auction house, before its cut, and
 -- whether it binds when picked up. Auctionator works the value out (its
 -- GetDisenchantPriceByItemID: the dust, essences and shards an item of that kind, quality
@@ -554,6 +593,7 @@ end
 -- or the client does not have it yet (it is asked for, and the lists redraw when it comes).
 local binds = {}
 function ML.Disenchant(id)
+	if NO_DISENCHANT[id] then return nil end
 	local A = API()
 	if not (A and A.GetDisenchantPriceByItemID) then return nil end
 	if binds[id] == nil then

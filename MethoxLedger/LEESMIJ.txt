@@ -118,7 +118,7 @@ staat hetzelfde onderaan; hoeveel je van een materiaal al hebt staat in zijn too
 
 Verkopen op de Auction House (AH)
 ---------------------------------
-Bovenin het venster staan de woorden VENDOR, AH, DE, LEVEL en WATCH. VENDOR is de lijst
+Bovenin het venster staan de woorden VENDOR, AH, DE, LEVEL, WATCH en COOLDOWNS. VENDOR is de lijst
 hierboven. AH is dezelfde lijst met een andere koper: wat een recept zou opleveren als
 je het resultaat op de Auction House verkoopt, tegen de laagste prijs die er nu voor
 staat, min de 5% die de AH inhoudt. Achter elk recept staat hier de winst per craft
@@ -137,10 +137,15 @@ aantal bij, want er zit een cooldown op. Onder het recept staat wat je ervoor no
 Alchemy-venster een keer: daar leest de addon de cooldown uit.
 Sinds 0.23.0 houdt de addon ook bij wanneer een cooldown weer klaar is, van al je
 characters: zodra je het recept een keer gemaakt hebt (of je profession-venster open
-is geweest) staat er achter het recept "ready" of "in 31 h" in plaats van "/47 h".
+is geweest) staat onder COOLDOWNS wanneer hij weer kan (hieronder). Achter het recept
+in de lijst staat dan gewoon hoe vaak het kan ("/47 h").
 Hetzelfde lijstje staat in de tooltip van het muntje bij de minimap, en bij het
 inloggen zegt een regel in de chat welke lange cooldown (een dag of langer) klaar of
 bijna klaar is. Dat werkt ook voor andere recepten met een cooldown, zoals Mooncloth.
+Sinds 0.26.0 staan ze ook allemaal bij elkaar onder COOLDOWNS: per character de lange
+(20 uur of meer), de klare eerst, met een balkje dat volloopt tot hij weer kan; goud is
+klaar, grijs is wachten. Rechts zie je wanneer je hem maakte, wanneer hij klaar is en
+wat hij op de AH oplevert. De korte staan onderaan onder SHORTER THAN 20 H.
 
 Disenchanten (DE)
 -----------------

@@ -61,6 +61,7 @@ local offset = 0
 local picked       -- "who:recipe id" of the row shown on the right
 local levelPicked  -- LEVEL view: the recipe id of the step the user clicked, nil to follow the route
 local watchPicked  -- WATCH view: the item on the right
+local coolPicked   -- COOLDOWNS view: "who:recipe id" on the right
 local WATCH_LONG = 1800 -- seconds watched before an item's number is said: under that it is too little to go by
 local TRAIL_BARS, TRAIL_TALL = 40, 44 -- the readings on the right of the WATCH view: how many bars, how tall
 local LEVEL_SHOP = 12 -- the LEVEL view lists this many materials, the profit view SHOP of them
@@ -143,7 +144,9 @@ local PROF_WORD = { Blacksmithing = "SMITHING", Leatherworking = "LEATHER", Engi
 local function WhoTabs()
 	local level, watch = ML.DB.view == "level", ML.DB.view == "watch"
 	local options, zone = {}, nil
-	if watch then
+	if ML.DB.view == "cool" then
+		-- every character at once: no words to choose from
+	elseif watch then
 		-- the auction houses the watch has read, the one read last first
 		local w = ML.Watch(ML.DB.watchZone)
 		zone = w.zone
@@ -257,6 +260,17 @@ local function NewRow(i)
 	r.name = Font(r, 11, true)
 	r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
 	r.name:SetPoint("RIGHT", r.who, "LEFT", -6, 0)
+	-- the COOLDOWNS view's small bar left of the time: how far the cooldown has run
+	r.meter = CreateFrame("Frame", nil, r)
+	r.meter:SetSize(64, 6)
+	r.meter:SetPoint("RIGHT", r, "RIGHT", -64, 0)
+	r.meter.back = r.meter:CreateTexture(nil, "ARTWORK")
+	r.meter.back:SetAllPoints()
+	r.meter.back:SetColorTexture(0.05, 0.055, 0.07, 1)
+	r.meter.fill = r.meter:CreateTexture(nil, "OVERLAY")
+	r.meter.fill:SetPoint("TOPLEFT")
+	r.meter.fill:SetPoint("BOTTOMLEFT")
+	r.meter:Hide()
 	r.label = Font(r, 9)
 	r.label:SetPoint("BOTTOMLEFT", 0, 3)
 	r.label:SetTextColor(0.56, 0.54, 0.49)
@@ -308,6 +322,10 @@ local function NewRow(i)
 		elseif self.watch then
 			if IsModifiedClick("CHATLINK") and Insert(self.watch) then return end
 			watchPicked = self.watch
+			W.Refresh()
+		elseif self.cool then
+			if IsModifiedClick("CHATLINK") and Insert(self.item) then return end
+			coolPicked = self.cool
 			W.Refresh()
 		end
 	end)
@@ -415,7 +433,7 @@ local function Build()
 	-- or the route to level a profession
 	frame.modes = {}
 	local at = math.floor(10 + title:GetStringWidth() + 16.5)
-	for _, mode in ipairs({ { "profit", "VENDOR" }, { "ah", "AH" }, { "de", "DE" }, { "level", "LEVEL" }, { "watch", "WATCH" } }) do
+	for _, mode in ipairs({ { "profit", "VENDOR" }, { "ah", "AH" }, { "de", "DE" }, { "level", "LEVEL" }, { "watch", "WATCH" }, { "cool", "COOLDOWNS" } }) do
 		local tab = Tab(head, mode[2], function()
 			DB.view = mode[1]
 			offset = 0
@@ -860,6 +878,40 @@ local function Build()
 		d.wl[i] = { what = what, where = where }
 	end
 
+	-- the COOLDOWNS view's own pieces: whose it is, one long bar from the last craft to
+	-- ready with the two moments under it, and three lines
+	d.cwho = Font(d, 10)
+	d.cwho:SetPoint("TOPLEFT", 0, -52)
+	d.cwho:SetTextColor(0.62, 0.60, 0.55)
+	local big = CreateFrame("Frame", nil, d)
+	big:SetPoint("TOPLEFT", 0, -SHOP_TOP)
+	big:SetPoint("TOPRIGHT", 0, -SHOP_TOP)
+	big:SetHeight(10)
+	big.back = big:CreateTexture(nil, "ARTWORK")
+	big.back:SetAllPoints()
+	big.back:SetColorTexture(0.105, 0.11, 0.137, 1)
+	big.fill = big:CreateTexture(nil, "OVERLAY")
+	big.fill:SetPoint("TOPLEFT")
+	big.fill:SetPoint("BOTTOMLEFT")
+	big.from = Font(big, 9)
+	big.from:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -5)
+	big.from:SetTextColor(0.56, 0.54, 0.49)
+	big.to = Font(big, 9)
+	big.to:SetPoint("TOPRIGHT", big, "BOTTOMRIGHT", 0, -5)
+	big.to:SetJustifyH("RIGHT")
+	big.to:SetTextColor(0.56, 0.54, 0.49)
+	d.cbig = big
+	d.cl = {}
+	for i = 1, 3 do
+		local y = SHOP_TOP + 10 + 5 + 12 + 14 + (i - 1) * SHOP_STEP
+		local what, where = Font(d, 11, true), Font(d, 10)
+		what:SetPoint("TOPLEFT", 0, -y)
+		where:SetPoint("TOPRIGHT", 0, -y)
+		where:SetJustifyH("RIGHT")
+		where:SetTextColor(0.79, 0.76, 0.68)
+		d.cl[i] = { what = what, where = where }
+	end
+
 	-- what to buy: one line each, the amount and the item left, where and up to what right
 	for i = 1, LEVEL_SHOP do
 		local s = CreateFrame("Frame", nil, d)
@@ -1054,11 +1106,12 @@ local function Value(e)
 		if not e.worth or e.worth == 0 then return "not now" end
 		return ("pays for %d"):format(e.worth)
 	end
-	-- a learned recipe on a cooldown that was seen (0.23.0): when it can be made again, in
-	-- place of how often, which the right side still says
-	local left = e.learned and e.wait and e.market ~= "vendor" and ML.Cooldown(e.who, e.id)
-	if left then return "+" .. Short(e.showProfit) .. "  " .. ML.Until(left) end
-	if e.transmute then return "+" .. Short(e.showProfit) .. " /" .. (e.wait and Wait(e.wait) or "craft") end
+	-- 0.23.0 put "ready" or "in 31 h" here in place of how often; since 0.26.0 the
+	-- COOLDOWNS view says when, and the row says how often again (the user's yes, 2026-12-15)
+	-- a transmute, or another recipe with a cooldown of an hour or more (Mooncloth): how often
+	if e.transmute or (e.wait and e.wait >= 3600 and e.market ~= "vendor") then
+		return "+" .. Short(e.showProfit) .. " /" .. (e.wait and Wait(e.wait) or "craft")
+	end
 	if e.market ~= "vendor" then return "+" .. Short(e.showProfit) .. " /craft" end -- "ah" and "de"
 	return Short(e.showMin * 60) .. " /hour"
 end
@@ -1164,8 +1217,19 @@ local function Figures(e, n, learned)
 	end
 end
 
--- The right side belongs to one view at a time: the WATCH view's pieces out of the way.
+-- The right side belongs to one view at a time: the COOLDOWNS view's pieces out of the way.
+local function HideCool(d)
+	d.cwho:Hide()
+	d.cbig:Hide()
+	for _, line in ipairs(d.cl) do
+		line.what:Hide()
+		line.where:Hide()
+	end
+end
+
+-- ... and the WATCH view's (with the COOLDOWNS view's, for the views that draw neither).
 local function HideWatch(d)
+	HideCool(d)
 	d.wbar:Hide()
 	d.trail:Hide()
 	for _, line in ipairs(d.wl) do
@@ -1615,17 +1679,22 @@ local function ProfitView(market)
 	return chosen
 end
 
-local LevelView, WatchView
+local LevelView, WatchView, CoolView
 
 function W.Refresh()
 	if not (frame and frame:IsShown()) then return end
 	local DB = ML.DB
 	if DB.view == "level" and not ML.Level then DB.view = "profit" end
 	if DB.view == "watch" and not ML.Watch then DB.view = "profit" end
-	local view = (DB.view == "level" or DB.view == "ah" or DB.view == "de" or DB.view == "watch") and DB.view or "profit"
-	local level, watch = view == "level", view == "watch"
+	local view = (DB.view == "level" or DB.view == "ah" or DB.view == "de" or DB.view == "watch" or DB.view == "cool") and DB.view or "profit"
+	local level, watch, cool = view == "level", view == "watch", view == "cool"
 	for key, tab in pairs(frame.modes) do tab:On(key == view) end
 	frame.pick:Hide()
+	-- what a row of the COOLDOWNS view carries, gone before any view draws
+	for _, r in ipairs(rows) do
+		r.cool = nil
+		r.meter:Hide()
+	end
 	if level then
 		-- the profession on show: the chosen one, else the one whose window was open last
 		local names, found, last = ML.Level.Profs(), false, nil
@@ -1638,7 +1707,9 @@ function W.Refresh()
 	end
 	WhoTabs()
 	local chosen
-	if watch then
+	if cool then
+		CoolView()
+	elseif watch then
 		WatchView()
 	elseif level then
 		LevelView()
@@ -1664,7 +1735,7 @@ function W.Refresh()
 		part:SetShown(open)
 	end
 
-	if not level and not watch then DrawDetail(chosen) end
+	if not level and not watch and not cool then DrawDetail(chosen) end
 end
 
 ---------------------------------------------------------------------------
@@ -1692,6 +1763,7 @@ end
 
 local function DrawWatch(w, item)
 	local d = frame.detail
+	HideCool(d)
 	frame.shown, frame.level = nil, nil -- SHOP ON AH and MAX of the profit view have nothing to act on
 	if not item then
 		d:Hide()
@@ -1921,6 +1993,231 @@ WatchView = function()
 end
 
 -- STOP WATCHING: the item on the right goes off the watch; what was read of it is kept.
+---------------------------------------------------------------------------
+-- The COOLDOWNS view
+---------------------------------------------------------------------------
+-- Every recipe with a cooldown of all characters in one place (0.26.0). The user did not
+-- like finding them as "in 31 h" behind a profit in the AH view and picked variant A of
+-- two (claude.ai/artifact/WceigTguZBSKyRBP1wpF6v, 2026-12-15): a view of its own. Left per
+-- character the long ones (20 h and more), the ready ones first, with a small bar of how
+-- far each has run; the short ones under a line of their own. Right the picked one: a long
+-- bar from the last craft to ready, the two moments, and what it leaves on the auction
+-- house. Two states, as everywhere: gold is ready, grey is waiting.
+local function CoolKey(c) return c.who .. ":" .. c.id end
+
+-- "23 h", "1 d 18 h", "40 min": ML.Until without its "in"
+local function Left(left) return (ML.Until(left):gsub("^in ", "")) end
+
+-- a moment on the bar: the day's name within the week, else the date
+local function Moment(t)
+	if math.abs(t - time()) < 6 * 86400 then return date("%A %H:%M", t):upper() end
+	return date("%d %b %H:%M", t):upper()
+end
+
+local function DrawCool(c)
+	local d = frame.detail
+	frame.shown, frame.level = nil, nil -- SHOP ON AH and MAX of the profit view have nothing to act on
+	HideWatch(d)
+	if not c then
+		d:Hide()
+		return
+	end
+	d:Show()
+	d.bar:Hide()
+	d.lbar:Hide()
+	d.later:Hide()
+	d.map:Hide()
+	d.link:Hide()
+	if copy then copy:Hide() end
+	for _, s in ipairs(shop) do s:Hide() end
+
+	local now = time()
+	d.icon:SetTexture(c.icon or ML.ItemIcon(c.item))
+	d.tip = { item = c.item, spell = c.id }
+	d.title:SetText(c.name)
+	d.cwho:SetText(c.who .. " · " .. c.prof)
+	d.cwho:Show()
+
+	-- the long bar: from when it was made to when it can be made again
+	local big = d.cbig
+	big:Show()
+	local done, from, to = 0, "NOT SEEN RUNNING YET", ""
+	if c.left == 0 then
+		done = 1
+		to = (c.ready and c.ready > 0) and ("READY SINCE " .. Moment(c.ready)) or "READY"
+		from = (c.ready and c.ready > 0) and ("MADE " .. Moment(c.ready - c.wait)) or ""
+	elseif c.left then
+		done = math.max(0, math.min(1, 1 - c.left / c.wait))
+		from = "MADE " .. Moment(c.ready - c.wait)
+		to = "READY " .. Moment(c.ready)
+	end
+	big.fill:SetWidth(math.max(1, math.floor(WIDE * done + 0.5)))
+	if c.left == 0 then big.fill:SetColorTexture(0.95, 0.76, 0.31, 1) else big.fill:SetColorTexture(0.45, 0.46, 0.52, 1) end
+	big.fill:SetShown(c.left ~= nil)
+	big.from:SetText(from)
+	big.to:SetText(to)
+
+	local known = c.by == "cast" and ("your craft, " .. ML.Ago(now - (c.at or now)))
+		or c.by == "client" and ("the profession window, " .. ML.Ago(now - (c.at or now))) or "nothing yet"
+	local lines = {
+		{ "Again", c.left == nil and "not known" or c.left == 0 and "ready now" or ML.Until(c.left) },
+		{ "Once per", Long(c.wait) },
+		{ "Known from", known },
+	}
+	for i, line in ipairs(d.cl) do
+		line.what:SetText(lines[i][1])
+		line.where:SetText(lines[i][2])
+		line.what:Show()
+		line.where:Show()
+	end
+
+	-- what one leaves, by the AH view's own sum
+	local e
+	for _, x in ipairs(ML.Entries("ah")) do
+		if x.who == c.who and x.id == c.id then e = x end
+	end
+	local y = SHOP_TOP + 10 + 5 + 12 + 14 + 3 * SHOP_STEP + 12
+	local labels = { "COST", "AH PAYS, LESS 5%", "PROFIT" }
+	local values = e and { Money(e.cost), Money(e.income), "+" .. Money(e.profit) } or {}
+	for i, t in ipairs(d.sums) do
+		t.label:SetText(labels[i])
+		t.label:ClearAllPoints()
+		t.label:SetPoint("TOPLEFT", t.x, -y)
+		t.value:ClearAllPoints()
+		t.value:SetPoint("BOTTOMLEFT", d, "TOPLEFT", t.x, -(y + 32))
+		t.value:SetText(values[i] or "")
+		t.label:SetShown(e ~= nil)
+		t.value:SetShown(e ~= nil)
+	end
+
+	local note = {}
+	if c.left == nil then
+		note[#note + 1] = "Open its profession window on " .. c.who .. ", or make it once, and its cooldown shows here."
+	elseif c.left == 0 and c.who ~= ML.Me() then
+		note[#note + 1] = "|cfff2c24fReady: log on to " .. c.who .. " to make it.|r"
+	end
+	if not e then
+		note[#note + 1] = "It does not pay on the auction house at the last scan's prices, or nothing of it was listed."
+	end
+	note[#note + 1] = "The game shows a cooldown only in that character's own profession window. This list keeps the last one seen, of every character."
+	d.note:SetText(table.concat(note, "\n"))
+end
+
+CoolView = function()
+	local me = ML.Me()
+	local long, short, whoOrder = {}, {}, {}
+	for _, c in ipairs(ML.CooldownBook()) do
+		if c.wait >= ML.COOL_SAY then
+			if not long[c.who] then
+				long[c.who] = {}
+				whoOrder[#whoOrder + 1] = c.who
+			end
+			table.insert(long[c.who], c)
+		else
+			short[#short + 1] = c
+		end
+	end
+	-- ready first, then what is left, never seen last
+	local function Sooner(a, b)
+		local x, y = a.left or math.huge, b.left or math.huge
+		if x ~= y then return x < y end
+		if a.who ~= b.who then return a.who < b.who end
+		return a.name < b.name
+	end
+	table.sort(whoOrder, function(a, b)
+		if (a == me) ~= (b == me) then return a == me end
+		return a < b
+	end)
+	items = {}
+	local all, ready, soon = {}, 0, nil
+	for _, who in ipairs(whoOrder) do
+		table.sort(long[who], Sooner)
+		items[#items + 1] = { label = who:upper() }
+		for _, c in ipairs(long[who]) do
+			items[#items + 1] = { cool = c }
+			all[#all + 1] = c
+			if c.left == 0 then ready = ready + 1 elseif c.left and (not soon or c.left < soon) then soon = c.left end
+		end
+	end
+	if #short > 0 then
+		table.sort(short, Sooner)
+		items[#items + 1] = { label = "SHORTER THAN 20 H" }
+		for _, c in ipairs(short) do
+			items[#items + 1] = { cool = c, short = true }
+			all[#all + 1] = c
+		end
+	end
+
+	local chosen
+	for _, c in ipairs(all) do
+		if CoolKey(c) == coolPicked then chosen = c end
+	end
+	if not chosen then
+		chosen = all[1]
+		coolPicked = chosen and CoolKey(chosen) or nil
+	end
+
+	if #all == 0 then
+		frame.scan:SetText("")
+	elseif soon then
+		frame.scan:SetText(("%d ready, the next in %s"):format(ready, Left(soon)))
+	else
+		frame.scan:SetText(("%d ready"):format(ready))
+	end
+
+	offset = math.max(0, math.min(offset, #items - ROWS))
+	for i, r in ipairs(rows) do
+		local item = items[i + offset]
+		local c = item and item.cool
+		r.entry, r.pick, r.item, r.watch, r.back, r.mapTo, r.tip = nil, nil, nil, nil, nil, nil, nil
+		r.label:SetTextColor(0.56, 0.54, 0.49)
+		if c then
+			local isReady = c.left == 0
+			r.cool, r.item = CoolKey(c), c.item
+			r.icon:SetTexture(c.icon or ML.ItemIcon(c.item))
+			r.icon:Show()
+			r.bg:Show()
+			Shade(r.bg, "HORIZONTAL", isReady and GOLD or c.left and GREY or DIM)
+			-- "Transmute: " is said by the icon and the right side; the list keeps the rest
+			r.name:SetText((c.name:gsub("^Transmute: ", "")))
+			r.name:SetTextColor(isReady and 1 or 0.74, isReady and 0.96 or 0.74, isReady and 0.90 or 0.79)
+			r.who:SetText(item.short and First(c.who) or "")
+			r.value:SetText(c.left == nil and "not seen" or isReady and "ready" or Left(c.left))
+			r.label:SetText("")
+			if not item.short and c.left then
+				local done = isReady and 1 or math.max(0, math.min(1, 1 - c.left / c.wait))
+				r.meter.fill:SetWidth(math.max(1, math.floor(64 * done + 0.5)))
+				if isReady then r.meter.fill:SetColorTexture(0.95, 0.76, 0.31, 1) else r.meter.fill:SetColorTexture(0.45, 0.46, 0.52, 1) end
+				r.meter:Show()
+			end
+			for _, t in ipairs(r.edge) do t:SetShown(r.cool == coolPicked) end
+			r:Show()
+		elseif item then
+			r.icon:Hide()
+			r.bg:Hide()
+			r.name:SetText("")
+			r.who:SetText("")
+			r.value:SetText("")
+			r.label:SetText(item.label)
+			for _, t in ipairs(r.edge) do t:Hide() end
+			r:Show()
+		else
+			r:Hide()
+		end
+	end
+
+	frame.empty:SetText(#items == 0 and "No cooldowns yet.\nA recipe with a cooldown of an hour or more shows here once it is learned and its profession window was open on that character: transmutes, Mooncloth and the like." or "")
+	if #items > ROWS then
+		frame.hint:SetText(("%d-%d of %d, scroll for more"):format(offset + 1, math.min(offset + ROWS, #items), #items))
+	elseif #all > 0 then
+		frame.hint:SetText("Kept per character, also while you play another.")
+	else
+		frame.hint:SetText("")
+	end
+
+	DrawCool(chosen)
+end
+
 function W.StopWatching()
 	if not (frame and watchPicked and ML.WatchDrop) then return end
 	ML.WatchDrop(watchPicked)
